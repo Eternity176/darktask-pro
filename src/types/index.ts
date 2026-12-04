@@ -11,6 +11,7 @@ export interface Member {
   title: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string;
 }
 
 export interface Project {
@@ -22,6 +23,28 @@ export interface Project {
   memberIds: string[];
 }
 
+export interface SubtaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface TaskComment {
+  id: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface TaskAttachment {
+  id: string;
+  name: string;
+  sizeLabel: string;
+  isImage: boolean;
+  dataUrl: string;
+  uploadedBy: string;
+}
+
 export interface Task {
   id: string;
   projectId: string;
@@ -31,15 +54,19 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   accentColor: string;
-  startDay: number; // 1..20 on timeline grid
+  startDay: number;
   durationDays: number;
   dueDate: string;
   progress: number;
   commentsCount: number;
   checklistDone: number;
   checklistTotal: number;
+  subtasks?: SubtaskItem[];
+  comments?: TaskComment[];
+  attachments?: TaskAttachment[];
   assigneeIds: string[];
   coverGradient?: string;
+  coverImageUrl?: string;
   createdBy: string;
 }
 
@@ -60,13 +87,35 @@ export interface FileItem {
   sizeMb: number;
   uploadedBy: string;
   updatedAt: string;
+  dataUrl?: string;
 }
 
 export interface ChatMessage {
   id: string;
   senderId: string;
-  channel: string;
+  channelId: string;
   body: string;
+  imageUrl?: string;
+  timestamp: string;
+  edited?: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  timestamp: string;
+  read: boolean;
+  targetSection?: NavSection;
+  targetTaskId?: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorName: string;
+  actorRole: Role;
+  action: string;
+  target: string;
   timestamp: string;
 }
 

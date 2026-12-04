@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import {
   LayoutGrid,
   GanttChartSquare,
@@ -12,6 +13,8 @@ import {
   Plus,
   LogOut,
   Shield,
+  FolderKanban,
+  Bell,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { NavSection, Role } from "@/types";
@@ -23,6 +26,10 @@ import { FilesView } from "@/components/FilesView";
 import { MessagesView } from "@/components/MessagesView";
 import { SettingsView } from "@/components/SettingsView";
 import { TaskModal } from "@/components/TaskModal";
+import { ProjectModal } from "@/components/ProjectModal";
+import { TaskDetailDrawer } from "@/components/TaskDetailDrawer";
+import { ImageLightbox } from "@/components/ImageLightbox";
+import { Avatar } from "@/components/Avatar";
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -39,15 +46,29 @@ export default function HomePage() {
   const {
     activeSection,
     setActiveSection,
+    activeProjectId,
+    setActiveProjectId,
+    projects,
     searchQuery,
     setSearchQuery,
     currentUser,
     switchUserByRole,
     permissions,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
     setTaskModalOpen,
+    setProjectModalOpen,
+    setEditingProjectId,
+    setSelectedTaskId,
+    lightbox,
+    setLightbox,
     notify,
     toast,
   } = useApp();
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const sectionTitles: Record<NavSection, string> = {
     overview: "Overview",
@@ -60,7 +81,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex bg-canvas text-white">
-      {/* Left Sidebar */}
       <aside className="w-60 hidden md:flex flex-col justify-between border-r border-stroke bg-[#161616] px-4 py-6 flex-shrink-0">
         <div>
           <div className="flex items-center gap-2.5 px-3 mb-9">
@@ -92,33 +112,61 @@ export default function HomePage() {
           </nav>
         </div>
 
-        <button
-          onClick={() => notify("Đang chạy Demo Mode — cấu hình Supabase Auth để bật đăng xuất thật.", "info")}
+        <Link
+          href="/login"
           className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-zinc-400 hover:text-white hover:bg-surface/50 transition"
         >
-          <LogOut className="w-4 h-4" /> Logout
-        </button>
+          <LogOut className="w-4 h-4" /> Đăng nhập / Đổi tài khoản
+        </Link>
       </aside>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="h-18 px-6 py-4 border-b border-stroke flex flex-wrap items-center justify-between gap-4 bg-canvas/95 sticky top-0 z-20 backdrop-blur">
-          <div className="flex items-center gap-5">
+        <header className="min-h-[72px] px-6 py-4 border-b border-stroke flex flex-wrap items-center justify-between gap-4 bg-canvas/95 sticky top-0 z-20 backdrop-blur">
+          <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold">{sectionTitles[activeSection]}</h1>
-            <div className="relative hidden sm:block">
+
+            <div className="hidden sm:flex items-center gap-1.5 bg-surface border border-stroke rounded-xl px-2.5 py-1.5">
+              <FolderKanban className="w-3.5 h-3.5 text-[#1CBCFC]" />
+              <select
+                value={activeProjectId}
+                onChange={(e) => setActiveProjectId(e.target.value)}
+                aria-label="Chọn dự án"
+                className="bg-transparent text-xs font-medium text-zinc-200 focus:outline-none cursor-pointer"
+              >
+                <option value="all" className="bg-surface text-white">Tất cả dự án</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id} className="bg-surface text-white">
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              {permissions.canManageProjects && (
+                <button
+                  onClick={() => {
+                    setEditingProjectId(null);
+                    setProjectModalOpen(true);
+                  }}
+                  className="ml-1 text-[#A45CFC] hover:text-white"
+                  title="Tạo dự án mới"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="relative hidden lg:block">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm kiếm task, tệp tin..."
-                className="w-60 bg-surface border border-stroke rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#A45CFC]"
+                className="w-52 bg-surface border border-stroke rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#A45CFC]"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Live 4-Tier Role Switcher */}
+            {/* Role Switcher */}
             <div className="flex items-center gap-1.5 bg-surface border border-stroke rounded-xl px-2.5 py-1.5">
               <Shield className="w-3.5 h-3.5 text-[#A45CFC]" />
               <select
@@ -135,7 +183,59 @@ export default function HomePage() {
               </select>
             </div>
 
-            {/* Signature Orange Quick-Create Button */}
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                onClick={() => setNotifOpen((v) => !v)}
+                className="w-9 h-9 rounded-xl bg-surface border border-stroke hover:border-zinc-600 flex items-center justify-center relative"
+                title="Thông báo"
+              >
+                <Bell className="w-4 h-4 text-zinc-300" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#F44C1C] text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-surface border border-stroke rounded-2xl shadow-2xl p-3 z-40">
+                  <div className="flex items-center justify-between px-2 pb-2 border-b border-stroke">
+                    <span className="text-xs font-bold">Thông báo ({unreadCount} mới)</span>
+                    <button
+                      onClick={markAllNotificationsRead}
+                      className="text-[11px] text-[#A45CFC] hover:underline"
+                    >
+                      Đọc tất cả
+                    </button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-stroke mt-1">
+                    {notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        onClick={() => {
+                          markNotificationRead(n.id);
+                          if (n.targetSection) setActiveSection(n.targetSection);
+                          if (n.targetTaskId) setSelectedTaskId(n.targetTaskId);
+                          setNotifOpen(false);
+                        }}
+                        className={`w-full text-left p-2.5 hover:bg-elevated rounded-xl transition ${
+                          n.read ? "opacity-60" : ""
+                        }`}
+                      >
+                        <div className="flex justify-between text-xs">
+                          <span className="font-semibold text-white">{n.title}</span>
+                          <span className="text-zinc-500">{n.timestamp}</span>
+                        </div>
+                        <p className="text-xs text-zinc-400 mt-0.5 line-clamp-2">{n.body}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Orange + Create Task */}
             <button
               onClick={() => {
                 if (!permissions.canCreateTask) {
@@ -150,22 +250,20 @@ export default function HomePage() {
               <Plus className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2.5 pl-1">
-              <div
-                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                style={{ backgroundColor: currentUser.avatarColor }}
-              >
-                {currentUser.initials}
-              </div>
+            <button
+              onClick={() => setActiveSection("settings")}
+              className="flex items-center gap-2.5 pl-1 text-left"
+              title="Mở hồ sơ & cài đặt"
+            >
+              <Avatar member={currentUser} size="md" />
               <div className="hidden lg:block leading-tight">
                 <p className="text-xs font-semibold">{currentUser.name}</p>
                 <p className="text-[11px] text-zinc-400">{ROLE_META[currentUser.role].label}</p>
               </div>
-            </div>
+            </button>
           </div>
         </header>
 
-        {/* Mobile Nav */}
         <div className="flex md:hidden overflow-x-auto gap-2 px-4 py-2.5 border-b border-stroke bg-[#161616]">
           {NAV_ITEMS.map((item) => (
             <button
@@ -180,7 +278,6 @@ export default function HomePage() {
           ))}
         </div>
 
-        {/* Active View */}
         <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto">
           {activeSection === "overview" && <OverviewView />}
           {activeSection === "timeline" && <TimelineView />}
@@ -192,8 +289,14 @@ export default function HomePage() {
       </div>
 
       <TaskModal />
+      <ProjectModal />
+      <TaskDetailDrawer />
+      <ImageLightbox
+        src={lightbox?.src ?? null}
+        title={lightbox?.title}
+        onClose={() => setLightbox(null)}
+      />
 
-      {/* RBAC & Action Toast */}
       {toast && (
         <div
           className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border text-xs font-medium shadow-xl ${
