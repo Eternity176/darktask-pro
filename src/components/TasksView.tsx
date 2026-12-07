@@ -140,13 +140,7 @@ export function TasksView() {
                       }}
                       className="group bg-surface border border-stroke rounded-2xl p-4 transition hover:border-zinc-500 cursor-pointer shadow-sm relative overflow-hidden"
                     >
-                      {/* Unified Left Priority Accent matching Timeline */}
-                      <div
-                        className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full"
-                        style={{ backgroundColor: pColor }}
-                      />
-
-                      <div className="pl-2">
+                      <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 mb-1">
