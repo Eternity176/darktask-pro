@@ -240,8 +240,6 @@ export function TimelineView() {
                           onClick={() => setSelectedTaskId(task.id)}
                           style={{
                             gridColumn: `${startCol} / span ${span}`,
-                            borderLeftWidth: "4px",
-                            borderLeftColor: pColor,
                           }}
                           className="calendar-float-card rounded-xl px-4 py-3 cursor-pointer transform hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3"
                         >
