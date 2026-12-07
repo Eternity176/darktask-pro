@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Plus, MessageSquare, Paperclip } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus, MessageSquare, Paperclip, MoreHorizontal } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Avatar } from "@/components/Avatar";
 import { PRIORITY_META, getPriorityColor } from "@/lib/priority";
@@ -19,7 +19,6 @@ function toIso(d: Date): string {
 
 function buildMonthWeeks(year: number, monthIndex: number): Date[][] {
   const first = new Date(year, monthIndex, 1);
-  // Shift Monday = 0 .. Sunday = 6
   const startOffset = (first.getDay() + 6) % 7;
   const cursor = new Date(year, monthIndex, 1 - startOffset);
   const weeks: Date[][] = [];
@@ -47,9 +46,8 @@ export function TimelineView() {
     notify,
   } = useApp();
 
-  // Default to December 2026 (matches current app date & seed tasks)
   const [year, setYear] = useState(2026);
-  const [monthIndex, setMonthIndex] = useState(11); // 0-based: 11 = December
+  const [monthIndex, setMonthIndex] = useState(11);
   const todayIso = "2026-12-07";
 
   const weeks = useMemo(() => buildMonthWeeks(year, monthIndex), [year, monthIndex]);
@@ -71,7 +69,17 @@ export function TimelineView() {
   };
 
   const exportCsv = () => {
-    const headers = ["Tiêu đề", "Dự án", "Độ khẩn cấp", "Trạng thái", "Ngày bắt đầu", "Ngày kết thúc", "Giờ", "Subtasks", "Tiến độ (%)"];
+    const headers = [
+      "Tiêu đề",
+      "Dự án",
+      "Độ khẩn cấp",
+      "Trạng thái",
+      "Ngày bắt đầu",
+      "Ngày kết thúc",
+      "Giờ",
+      "Subtasks",
+      "Tiến độ (%)",
+    ];
     const rows = filtered.map((t) => {
       const pName = projects.find((p) => p.id === t.projectId)?.name ?? "";
       return [
@@ -79,9 +87,9 @@ export function TimelineView() {
         pName,
         PRIORITY_META[t.priority].label,
         t.status,
-        t.startDate,
-        t.endDate,
-        `${t.startTime}-${t.endTime}`,
+        t.startDate || "2026-12-07",
+        t.endDate || "2026-12-09",
+        `${t.startTime || "09:00"}-${t.endTime || "11:00"}`,
         `${t.checklistDone}/${t.checklistTotal}`,
         `${t.progress}%`,
       ]
@@ -101,7 +109,6 @@ export function TimelineView() {
 
   return (
     <div className="bg-surface border border-stroke rounded-2xl p-5 space-y-4">
-      {/* Calendar Header Toolbar matching image_82bfde.jpg */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {permissions.canCreateTask && (
@@ -140,14 +147,10 @@ export function TimelineView() {
           </div>
         </div>
 
-        {/* Unified Priority Legend */}
         <div className="flex flex-wrap items-center gap-3 text-xs">
           {PRIORITIES.map((p) => (
             <span key={p} className="inline-flex items-center gap-1.5 text-zinc-400">
-              <span
-                className="w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: PRIORITY_META[p].color }}
-              />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PRIORITY_META[p].color }} />
               {PRIORITY_META[p].label}
             </span>
           ))}
@@ -160,32 +163,31 @@ export function TimelineView() {
         </div>
       </div>
 
-      {/* Multi-Week Calendar Grid with Spanning Task Cards */}
+      {/* Recessed Calendar Grid with Elevated Floating Task Cards */}
       <div className="overflow-x-auto">
-        <div className="min-w-[920px] border border-stroke rounded-xl overflow-hidden">
-          {/* Day Headers */}
-          <div className="grid grid-cols-7 border-b border-stroke bg-elevated/60">
+        <div className="min-w-[940px] calendar-grid-bg border border-stroke rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-stroke bg-sidebar/90">
             {DAY_HEADERS.map((label) => (
               <div
                 key={label}
-                className="px-3 py-2.5 text-xs font-semibold text-zinc-400 border-r border-stroke last:border-r-0"
+                className="px-3.5 py-3 text-xs font-semibold text-zinc-400 border-r border-stroke/70 last:border-r-0"
               >
                 {label}
               </div>
             ))}
           </div>
 
-          {/* 5 Week Rows */}
           {weeks.map((week, wIdx) => {
             const weekStartIso = toIso(week[0]);
             const weekEndIso = toIso(week[6]);
 
-            // Tasks overlapping this week
             const weekTasks: { task: Task; startCol: number; span: number }[] = [];
             filtered.forEach((task) => {
-              if (task.endDate < weekStartIso || task.startDate > weekEndIso) return;
-              const clampedStart = task.startDate < weekStartIso ? weekStartIso : task.startDate;
-              const clampedEnd = task.endDate > weekEndIso ? weekEndIso : task.endDate;
+              const sDate = task.startDate || "2026-12-07";
+              const eDate = task.endDate || sDate;
+              if (eDate < weekStartIso || sDate > weekEndIso) return;
+              const clampedStart = sDate < weekStartIso ? weekStartIso : sDate;
+              const clampedEnd = eDate > weekEndIso ? weekEndIso : eDate;
               const startCol = week.findIndex((d) => toIso(d) === clampedStart);
               const endCol = week.findIndex((d) => toIso(d) === clampedEnd);
               if (startCol >= 0 && endCol >= startCol) {
@@ -193,14 +195,13 @@ export function TimelineView() {
               }
             });
 
-            // Sort urgent first
             weekTasks.sort(
               (a, b) => PRIORITY_META[b.task.priority].rank - PRIORITY_META[a.task.priority].rank
             );
 
             return (
-              <div key={wIdx} className="relative border-b border-stroke last:border-b-0 min-h-[146px]">
-                {/* Background 7-column day cells */}
+              <div key={wIdx} className="relative border-b border-stroke/80 last:border-b-0 min-h-[168px]">
+                {/* Recessed 7-column Day Grid */}
                 <div className="grid grid-cols-7 absolute inset-0 pointer-events-none">
                   {week.map((day) => {
                     const iso = toIso(day);
@@ -209,13 +210,13 @@ export function TimelineView() {
                     return (
                       <div
                         key={iso}
-                        className={`p-2.5 border-r border-stroke last:border-r-0 ${
-                          !isCurrentMonth ? "bg-canvas/50 opacity-50" : ""
+                        className={`p-3 border-r border-stroke/60 last:border-r-0 ${
+                          !isCurrentMonth ? "opacity-35" : ""
                         }`}
                       >
                         <span
                           className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold ${
-                            isToday ? "bg-[#4F6BFF] text-white" : "text-zinc-400"
+                            isToday ? "bg-[#4F6BFF] text-white" : "text-zinc-500"
                           }`}
                         >
                           {day.getDate()}
@@ -225,8 +226,8 @@ export function TimelineView() {
                   })}
                 </div>
 
-                {/* Spanning Task Cards Layer */}
-                <div className="relative z-10 pt-10 pb-3 px-1.5 space-y-2">
+                {/* Elevated Floating Spanning Cards Layer */}
+                <div className="relative z-10 pt-11 pb-4 px-2 space-y-2.5">
                   {weekTasks.map(({ task, startCol, span }) => {
                     const pColor = getPriorityColor(task.priority);
                     const assignees = task.assigneeIds
@@ -234,49 +235,55 @@ export function TimelineView() {
                       .filter(Boolean);
 
                     return (
-                      <div key={task.id} className="grid grid-cols-7 gap-1.5">
+                      <div key={task.id} className="grid grid-cols-7 gap-2">
                         <div
                           onClick={() => setSelectedTaskId(task.id)}
                           style={{
                             gridColumn: `${startCol} / span ${span}`,
-                            borderColor: `${pColor}55`,
+                            borderLeftWidth: "4px",
+                            borderLeftColor: pColor,
                           }}
-                          className="bg-surface hover:bg-elevated border rounded-xl px-3.5 py-2.5 shadow-sm cursor-pointer transition flex items-center justify-between gap-3"
+                          className="calendar-float-card rounded-xl px-4 py-3 cursor-pointer transform hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 flex-1">
-                            {/* Top Priority + Progress Bar (like image_82bfde.jpg) */}
                             <div className="flex items-center gap-2 mb-1.5">
-                              <div className="w-16 h-1.5 rounded-full bg-elevated overflow-hidden">
+                              <div className="w-16 h-1.5 rounded-full bg-canvas/80 overflow-hidden">
                                 <div
                                   className="h-full rounded-full transition-all"
-                                  style={{ width: `${Math.max(12, task.progress)}%`, backgroundColor: pColor }}
+                                  style={{ width: `${Math.max(14, task.progress)}%`, backgroundColor: pColor }}
                                 />
                               </div>
                               <span
-                                className="text-[10px] font-bold"
-                                style={{ color: pColor }}
+                                className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                                style={{
+                                  backgroundColor: PRIORITY_META[task.priority].softBg,
+                                  color: pColor,
+                                }}
                               >
                                 {PRIORITY_META[task.priority].label} · {task.checklistDone}/{task.checklistTotal} ({task.progress}%)
                               </span>
                             </div>
 
-                            <p className="text-xs font-bold text-white truncate">{task.title}</p>
+                            <p className="text-sm font-bold text-white truncate">{task.title}</p>
 
-                            <div className="mt-1 flex items-center gap-3 text-[11px] text-zinc-400">
-                              <span>{task.startTime}–{task.endTime}</span>
+                            <div className="mt-1.5 flex items-center gap-3.5 text-[11px] text-zinc-400">
+                              <span className="font-mono">{task.startTime}–{task.endTime}</span>
                               <span className="inline-flex items-center gap-1">
-                                <MessageSquare className="w-3 h-3" /> {task.commentsCount}
+                                <MessageSquare className="w-3.5 h-3.5" /> {task.commentsCount}
                               </span>
                               <span className="inline-flex items-center gap-1">
-                                <Paperclip className="w-3 h-3" /> {(task.attachments ?? []).length}
+                                <Paperclip className="w-3.5 h-3.5" /> {(task.attachments ?? []).length}
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex -space-x-1.5 flex-shrink-0">
-                            {assignees.map((m) =>
-                              m ? <Avatar key={m.id} member={m} size="xs" className="border-2 border-surface" /> : null
-                            )}
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <div className="flex -space-x-2">
+                              {assignees.map((m) =>
+                                m ? <Avatar key={m.id} member={m} size="sm" className="border-2 border-surface" /> : null
+                              )}
+                            </div>
+                            <MoreHorizontal className="w-4 h-4 text-zinc-400" />
                           </div>
                         </div>
                       </div>

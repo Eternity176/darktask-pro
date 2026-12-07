@@ -180,7 +180,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed.projects)) setProjects(parsed.projects);
-        if (Array.isArray(parsed.tasks)) setTasks(parsed.tasks);
+        if (Array.isArray(parsed.tasks)) {
+          setTasks(
+            parsed.tasks.map((t: Task, idx: number) => ({
+              ...t,
+              startDate: t.startDate || `2026-12-${String(7 + (idx % 5)).padStart(2, "0")}`,
+              endDate: t.endDate || `2026-12-${String(9 + (idx % 5)).padStart(2, "0")}`,
+              startTime: t.startTime || "09:00",
+              endTime: t.endTime || "11:00",
+            }))
+          );
+        }
         if (Array.isArray(parsed.folders)) setFolders(parsed.folders);
         if (Array.isArray(parsed.files)) setFiles(parsed.files);
         if (Array.isArray(parsed.messages)) setMessages(parsed.messages);
