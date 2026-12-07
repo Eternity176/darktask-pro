@@ -6,7 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { TaskPriority, TaskStatus } from "@/types";
 import { readFileAsDataUrl } from "@/lib/imageUtils";
 
-const ACCENTS = ["#A45CFC", "#F44C1C", "#0CCC84", "#1CBCFC"];
+const ACCENTS = ["#8B5CF6", "#F59E0B", "#22C55E", "#38BDF8", "#EF4444"];
 
 export function TaskModal() {
   const {
@@ -26,8 +26,11 @@ export function TaskModal() {
   const [category, setCategory] = useState("Feature");
   const [status, setStatus] = useState<TaskStatus>("todo");
   const [priority, setPriority] = useState<TaskPriority>("medium");
-  const [dueDate, setDueDate] = useState("24 Th12");
-  const [accentColor, setAccentColor] = useState("#A45CFC");
+  const [startDate, setStartDate] = useState("2026-12-08");
+  const [endDate, setEndDate] = useState("2026-12-10");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("11:00");
+  const [accentColor, setAccentColor] = useState("#4F6BFF");
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(undefined);
   const [assigneeIds, setAssigneeIds] = useState<string[]>([currentUser.id]);
   const coverRef = useRef<HTMLInputElement | null>(null);
@@ -58,7 +61,10 @@ export function TaskModal() {
               category,
               status,
               priority,
-              dueDate,
+              startDate,
+              endDate,
+              startTime,
+              endTime,
               accentColor,
               projectId,
               coverImageUrl,
@@ -78,7 +84,7 @@ export function TaskModal() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ví dụ: Thiết kế màn hình báo cáo tuần"
-              className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#A45CFC]"
+              className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4F6BFF]"
             />
           </div>
 
@@ -89,7 +95,7 @@ export function TaskModal() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ghi chú yêu cầu hoặc tiêu chí hoàn thành..."
-              className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#A45CFC]"
+              className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#4F6BFF]"
             />
           </div>
 
@@ -116,7 +122,47 @@ export function TaskModal() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          {/* Full Date & Time Scheduling */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Ngày bắt đầu</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Ngày kết thúc (Hạn chót)</label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Giờ bắt đầu</label>
+              <input
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Giờ kết thúc</label>
+              <input
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-zinc-400 block mb-1">Cột trạng thái</label>
               <select
@@ -143,17 +189,8 @@ export function TaskModal() {
                 <option value="urgent">Khẩn cấp</option>
               </select>
             </div>
-            <div>
-              <label className="text-xs text-zinc-400 block mb-1">Hạn chót</label>
-              <input
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full bg-elevated border border-stroke rounded-xl px-2.5 py-2 text-xs"
-              />
-            </div>
           </div>
 
-          {/* Real Cover Image Upload */}
           <div>
             <label className="text-xs text-zinc-400 block mb-1.5">Ảnh bìa thẻ Kanban (tùy chọn)</label>
             <input
@@ -176,7 +213,7 @@ export function TaskModal() {
                 <button
                   type="button"
                   onClick={() => setCoverImageUrl(undefined)}
-                  className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 text-white hover:text-[#F44C1C]"
+                  className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 text-white hover:text-[#EF4444]"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -185,14 +222,13 @@ export function TaskModal() {
               <button
                 type="button"
                 onClick={() => coverRef.current?.click()}
-                className="w-full py-2.5 rounded-xl border border-dashed border-stroke hover:border-[#A45CFC] text-xs text-zinc-400 hover:text-white inline-flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 rounded-xl border border-dashed border-stroke hover:border-[#4F6BFF] text-xs text-zinc-400 hover:text-white inline-flex items-center justify-center gap-2 transition"
               >
-                <ImagePlus className="w-4 h-4 text-[#A45CFC]" /> Tải ảnh bìa từ máy tính
+                <ImagePlus className="w-4 h-4 text-[#4F6BFF]" /> Tải ảnh bìa từ máy tính
               </button>
             )}
           </div>
 
-          {/* Multi-Assignee Picker */}
           <div>
             <label className="text-xs text-zinc-400 block mb-1.5">Người phụ trách</label>
             <div className="flex flex-wrap gap-2">
@@ -205,7 +241,7 @@ export function TaskModal() {
                     onClick={() => toggleAssignee(m.id)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs border transition ${
                       selected
-                        ? "bg-[#A45CFC]/20 border-[#A45CFC] text-white"
+                        ? "bg-[#4F6BFF]/20 border-[#4F6BFF] text-white"
                         : "bg-elevated border-stroke text-zinc-400"
                     }`}
                   >
@@ -243,7 +279,7 @@ export function TaskModal() {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-[#F44C1C] hover:bg-[#e24215] text-white text-sm font-semibold"
+              className="px-4 py-2 rounded-xl bg-[#4F6BFF] hover:bg-[#3f5bef] text-white text-sm font-semibold"
             >
               Tạo Task
             </button>

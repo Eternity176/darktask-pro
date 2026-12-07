@@ -12,6 +12,7 @@ import {
   PermissionSet,
   Project,
   Role,
+  SubtaskItem,
   Task,
   TaskAttachment,
   TaskPriority,
@@ -36,6 +37,33 @@ interface ToastNotice {
   tone: "info" | "success" | "warning";
 }
 
+function calcSyncedProgress(subtasks: SubtaskItem[] | undefined, fallbackProgress: number, status: TaskStatus): {
+  progress: number;
+  checklistDone: number;
+  checklistTotal: number;
+} {
+  const list = subtasks ?? [];
+  if (list.length > 0) {
+    const done = list.filter((s) => s.done).length;
+    return {
+      progress: Math.round((done / list.length) * 100),
+      checklistDone: done,
+      checklistTotal: list.length,
+    };
+  }
+  return {
+    progress: status === "done" ? 100 : fallbackProgress,
+    checklistDone: 0,
+    checklistTotal: 0,
+  };
+}
+
+function formatDueShort(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]} Th${Number(parts[1])}`;
+}
+
 interface AppContextValue {
   activeSection: NavSection;
   setActiveSection: (s: NavSection) => void;
@@ -57,18 +85,19 @@ interface AppContextValue {
   auditLogs: AuditLogItem[];
   toast: ToastNotice | null;
   notify: (message: string, tone?: "info" | "success" | "warning") => void;
-  // Projects CRUD
   createProject: (name: string, subtitle: string, color: string) => void;
   updateProject: (projectId: string, patch: Partial<Project>) => void;
   deleteProject: (projectId: string) => void;
-  // Tasks CRUD + Subtasks + Comments + Attachments
   createTask: (input: {
     title: string;
     description: string;
     category: string;
     status: TaskStatus;
     priority: TaskPriority;
-    dueDate: string;
+    startDate: string;
+    endDate: string;
+    startTime: string;
+    endTime: string;
     accentColor: string;
     projectId?: string;
     coverImageUrl?: string;
@@ -87,26 +116,21 @@ interface AppContextValue {
   deleteTaskComment: (taskId: string, commentId: string) => void;
   addTaskAttachment: (taskId: string, att: Omit<TaskAttachment, "id" | "uploadedBy">) => void;
   deleteTaskAttachment: (taskId: string, attId: string) => void;
-  // Folders & Files CRUD
   createFolder: (name: string, color: string) => void;
   renameFolder: (folderId: string, name: string) => void;
   deleteFolder: (folderId: string) => void;
   addFile: (name: string, folderId: string, sizeMb: number, sizeLabel: string, dataUrl?: string) => void;
   renameFile: (fileId: string, name: string) => void;
   deleteFile: (fileId: string) => void;
-  // Messages CRUD
   sendMessage: (channelId: string, body: string, imageUrl?: string) => void;
   editMessage: (messageId: string, body: string) => void;
   deleteMessage: (messageId: string) => void;
-  // Members CRUD
   updateMemberRole: (memberId: string, role: Role) => void;
   updateMemberProfile: (memberId: string, patch: Partial<Pick<Member, "name" | "title" | "avatarUrl">>) => void;
   inviteMember: (name: string, email: string, role: Role) => void;
   removeMember: (memberId: string) => void;
-  // Notifications
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
-  // Modals & Drawers
   isTaskModalOpen: boolean;
   setTaskModalOpen: (v: boolean) => void;
   isProjectModalOpen: boolean;
@@ -120,7 +144,7 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-const STORAGE_KEY = "darktask_pro_state_v3";
+const STORAGE_KEY = "darktask_pro_state_v4";
 
 function nowHHMM(): string {
   const d = new Date();
@@ -178,7 +202,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         JSON.stringify({ projects, tasks, folders, files, messages, members, notifications, auditLogs })
       );
     } catch {
-      // Quota exceeded fallback without crashing
+      // Ignore quota errors
     }
   }, [hydrated, projects, tasks, folders, files, messages, members, notifications, auditLogs]);
 
@@ -234,7 +258,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // --- Projects CRUD ---
   const createProject = (name: string, subtitle: string, color: string) => {
     if (!permissions.canManageProjects) {
       notify("Chỉ Owner hoặc Manager mới được tạo dự án mới.", "warning");
@@ -284,7 +307,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     notify(`Đã xóa dự án "${target?.name}".`, "info");
   };
 
-  // --- Tasks CRUD ---
   const createTask: AppContextValue["createTask"] = (input) => {
     if (!permissions.canCreateTask) {
       notify("Vai trò Viewer không thể tạo công việc mới.", "warning");
@@ -295,6 +317,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const targetProjectId =
       input.projectId || (activeProjectId !== "all" ? activeProjectId : projects[0]?.id ?? "p1");
 
+    const startDay = Math.max(1, Math.min(14, Number(input.startDate.split("-")[2] || 7) - 6));
+    const endDay = Math.max(startDay, Math.min(16, Number(input.endDate.split("-")[2] || 10) - 6));
+    const durationDays = Math.max(1, endDay - startDay + 1);
+
     const newTask: Task = {
       id: `t-${Date.now()}`,
       projectId: targetProjectId,
@@ -304,10 +330,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       status: safeStatus,
       priority: input.priority,
       accentColor: input.accentColor,
-      startDay: 6,
-      durationDays: 4,
-      dueDate: input.dueDate || "22 Th12",
-      progress: safeStatus === "done" ? 100 : safeStatus === "review" ? 85 : safeStatus === "in_progress" ? 40 : 10,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      startTime: input.startTime || "09:00",
+      endTime: input.endTime || "11:00",
+      startDay,
+      durationDays,
+      dueDate: formatDueShort(input.endDate),
+      progress: safeStatus === "done" ? 100 : 0,
       commentsCount: 0,
       checklistDone: 0,
       checklistTotal: 0,
@@ -337,8 +367,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
     }
-    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t)));
-    notify("Đã lưu thay đổi công việc.", "success");
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const nextEndDate = patch.endDate ?? t.endDate;
+        const nextStartDate = patch.startDate ?? t.startDate;
+        const startDay = Math.max(1, Math.min(14, Number(nextStartDate.split("-")[2] || 7) - 6));
+        const endDay = Math.max(startDay, Math.min(16, Number(nextEndDate.split("-")[2] || 10) - 6));
+        const synced = calcSyncedProgress(
+          patch.subtasks ?? t.subtasks,
+          patch.progress ?? t.progress,
+          patch.status ?? t.status
+        );
+        return {
+          ...t,
+          ...patch,
+          startDay,
+          durationDays: Math.max(1, endDay - startDay + 1),
+          dueDate: formatDueShort(nextEndDate),
+          ...synced,
+        };
+      })
+    );
+    notify("Đã lưu và đồng bộ công việc.", "success");
   };
 
   const moveTask = (taskId: string, targetStatus: TaskStatus) => {
@@ -351,15 +402,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTasks((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
-        const nextProgress =
+        // If moving to done and task has subtasks, mark all subtasks done so % stays 100% synced!
+        const nextSubtasks =
+          targetStatus === "done" && (t.subtasks ?? []).length > 0
+            ? (t.subtasks ?? []).map((s) => ({ ...s, done: true }))
+            : t.subtasks;
+        const fallback =
           targetStatus === "done"
             ? 100
             : targetStatus === "review"
             ? Math.max(t.progress, 85)
             : targetStatus === "in_progress"
-            ? Math.max(t.progress, 45)
-            : Math.min(t.progress, 20);
-        return { ...t, status: targetStatus, progress: nextProgress };
+            ? Math.max(t.progress, 40)
+            : Math.min(t.progress, 15);
+        const synced = calcSyncedProgress(nextSubtasks, fallback, targetStatus);
+        return { ...t, status: targetStatus, subtasks: nextSubtasks, ...synced };
       })
     );
     if (target && targetStatus === "review") {
@@ -371,6 +428,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateTaskProgress = (taskId: string, progress: number) => {
+    const target = tasks.find((t) => t.id === taskId);
+    if (!target) return;
+    if ((target.subtasks ?? []).length > 0) {
+      notify("Tiến độ % đang tự động đồng bộ theo số việc con hoàn thành. Hãy tick checklist để cập nhật.", "info");
+      return;
+    }
     if (currentUser.role === "viewer") {
       notify("Cấp độ Viewer chỉ có quyền xem tiến độ.", "warning");
       return;
@@ -385,13 +448,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const rescheduleTask = (taskId: string, startDay: number, durationDays: number) => {
     if (!permissions.canEditTimeline) {
-      notify("Chỉ Owner hoặc Manager mới được đổi lịch trình Gantt.", "warning");
+      notify("Chỉ Owner hoặc Manager mới được đổi lịch trình.", "warning");
       return;
     }
     const safeStart = Math.max(1, Math.min(15, startDay));
     const safeDur = Math.max(1, Math.min(16 - safeStart + 1, durationDays));
+    const startDom = String(safeStart + 6).padStart(2, "0");
+    const endDom = String(safeStart + safeDur + 5).padStart(2, "0");
+    const nextStart = `2026-12-${startDom}`;
+    const nextEnd = `2026-12-${endDom}`;
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, startDay: safeStart, durationDays: safeDur } : t))
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              startDay: safeStart,
+              durationDays: safeDur,
+              startDate: nextStart,
+              endDate: nextEnd,
+              dueDate: formatDueShort(nextEnd),
+            }
+          : t
+      )
     );
   };
 
@@ -407,7 +485,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     notify("Đã xóa công việc.", "info");
   };
 
-  // --- Subtasks, Comments & Attachments ---
   const toggleSubtask = (taskId: string, subtaskId: string) => {
     if (currentUser.role === "viewer") {
       notify("Vai trò Viewer không thể đánh dấu checklist.", "warning");
@@ -417,7 +494,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       prev.map((t) => {
         if (t.id !== taskId) return t;
         const list = (t.subtasks ?? []).map((s) => (s.id === subtaskId ? { ...s, done: !s.done } : s));
-        return { ...t, subtasks: list, checklistDone: list.filter((s) => s.done).length, checklistTotal: list.length };
+        const synced = calcSyncedProgress(list, t.progress, t.status);
+        return { ...t, subtasks: list, ...synced };
       })
     );
   };
@@ -433,7 +511,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       prev.map((t) => {
         if (t.id !== taskId) return t;
         const list = [...(t.subtasks ?? []), { id: `st-${Date.now()}`, title: clean, done: false }];
-        return { ...t, subtasks: list, checklistDone: list.filter((s) => s.done).length, checklistTotal: list.length };
+        const synced = calcSyncedProgress(list, t.progress, t.status);
+        return { ...t, subtasks: list, ...synced };
       })
     );
   };
@@ -460,7 +539,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       prev.map((t) => {
         if (t.id !== taskId) return t;
         const list = (t.subtasks ?? []).filter((s) => s.id !== subtaskId);
-        return { ...t, subtasks: list, checklistDone: list.filter((s) => s.done).length, checklistTotal: list.length };
+        const synced = calcSyncedProgress(list, t.progress, t.status);
+        return { ...t, subtasks: list, ...synced };
       })
     );
   };
@@ -535,7 +615,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  // --- Folders & Files CRUD ---
   const createFolder = (name: string, color: string) => {
     if (!permissions.canCreateFolder) {
       notify("Chỉ Owner hoặc Manager mới được tạo thư mục mới.", "warning");
@@ -647,7 +726,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     notify(`Đã xóa tệp "${target.name}".`, "info");
   };
 
-  // --- Messages CRUD ---
   const sendMessage = (channelId: string, body: string, imageUrl?: string) => {
     if (!permissions.canSendMessage) {
       notify("Cấp độ Viewer không có quyền gửi tin nhắn.", "warning");
@@ -691,7 +769,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
   };
 
-  // --- Members CRUD ---
   const updateMemberRole = (memberId: string, role: Role) => {
     if (!permissions.canInviteAnyRole && !(permissions.canInviteMemberOrViewer && (role === "member" || role === "viewer"))) {
       notify("Bạn không đủ quyền cấp bậc để gán vai trò này.", "warning");
@@ -739,7 +816,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .slice(0, 2)
         .map((s) => s[0]?.toUpperCase() ?? "")
         .join("") || "NV";
-    const colors = ["#A45CFC", "#F44C1C", "#0CCC84", "#1CBCFC"];
+    const colors = ["#8B5CF6", "#F59E0B", "#22C55E", "#38BDF8"];
     const next: Member = {
       id: `m-${Date.now()}`,
       name: name.trim(),

@@ -4,8 +4,8 @@
 
 html,
 body {
-  background-color: #141414;
-  color: #f5f7fa;
+  background-color: #16171a;
+  color: #f3f4f6;
   color-scheme: dark;
 }
 
@@ -15,14 +15,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #141414;
+  background: #16171a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2c2c2c;
+  background: #30343d;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #444a57;
 }

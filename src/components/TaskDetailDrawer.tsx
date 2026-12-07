@@ -41,7 +41,10 @@ export function TaskDetailDrawer() {
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TaskStatus>("todo");
   const [priority, setPriority] = useState<TaskPriority>("medium");
-  const [dueDate, setDueDate] = useState("");
+  const [startDate, setStartDate] = useState("2026-12-07");
+  const [endDate, setEndDate] = useState("2026-12-10");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("11:00");
   const [newSubtask, setNewSubtask] = useState("");
   const [newComment, setNewComment] = useState("");
   const coverRef = useRef<HTMLInputElement | null>(null);
@@ -53,7 +56,10 @@ export function TaskDetailDrawer() {
       setDescription(task.description);
       setStatus(task.status);
       setPriority(task.priority);
-      setDueDate(task.dueDate);
+      setStartDate(task.startDate);
+      setEndDate(task.endDate);
+      setStartTime(task.startTime);
+      setEndTime(task.endTime);
     }
   }, [task]);
 
@@ -70,7 +76,7 @@ export function TaskDetailDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
+    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end">
       <div className="w-full max-w-xl bg-surface border-l border-stroke h-full overflow-y-auto p-6 space-y-5">
         <div className="flex items-center justify-between border-b border-stroke pb-4">
           <div className="flex items-center gap-2">
@@ -81,7 +87,7 @@ export function TaskDetailDrawer() {
             {permissions.canDeleteTask && (
               <button
                 onClick={() => deleteTask(task.id)}
-                className="p-1.5 rounded-lg hover:bg-elevated text-zinc-400 hover:text-[#F44C1C]"
+                className="p-1.5 rounded-lg hover:bg-elevated text-zinc-400 hover:text-[#EF4444]"
                 title="Xóa công việc"
               >
                 <Trash2 className="w-4 h-4" />
@@ -96,7 +102,7 @@ export function TaskDetailDrawer() {
           </div>
         </div>
 
-        {/* Cover Image Section */}
+        {/* Cover Image */}
         <div>
           <input
             ref={coverRef}
@@ -122,15 +128,12 @@ export function TaskDetailDrawer() {
               />
               {!readOnly && (
                 <div className="absolute top-2 right-2 flex gap-1.5">
-                  <button
-                    onClick={() => coverRef.current?.click()}
-                    className="px-2.5 py-1 rounded-lg bg-black/75 text-xs text-white"
-                  >
+                  <button onClick={() => coverRef.current?.click()} className="px-2.5 py-1 rounded-lg bg-black/75 text-xs text-white">
                     Đổi ảnh
                   </button>
                   <button
                     onClick={() => updateTask(task.id, { coverImageUrl: undefined })}
-                    className="p-1.5 rounded-lg bg-black/75 text-white hover:text-[#F44C1C]"
+                    className="p-1.5 rounded-lg bg-black/75 text-white hover:text-[#EF4444]"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -141,31 +144,31 @@ export function TaskDetailDrawer() {
             !readOnly && (
               <button
                 onClick={() => coverRef.current?.click()}
-                className="w-full py-2 rounded-xl border border-dashed border-stroke hover:border-[#A45CFC] text-xs text-zinc-400 hover:text-white inline-flex items-center justify-center gap-2 transition"
+                className="w-full py-2 rounded-xl border border-dashed border-stroke hover:border-[#4F6BFF] text-xs text-zinc-400 hover:text-white inline-flex items-center justify-center gap-2 transition"
               >
-                <ImagePlus className="w-4 h-4 text-[#A45CFC]" /> Thêm ảnh bìa cho thẻ Task
+                <ImagePlus className="w-4 h-4 text-[#4F6BFF]" /> Thêm ảnh bìa cho thẻ Task
               </button>
             )
           )}
         </div>
 
-        {/* Core Fields */}
+        {/* Core Fields + Full Time Schedule */}
         <div className="space-y-3">
           <input
             disabled={readOnly}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-[#A45CFC] disabled:opacity-70"
+            className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-[#4F6BFF] disabled:opacity-70"
           />
           <textarea
             disabled={readOnly}
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2 text-sm text-zinc-200 focus:outline-none focus:border-[#A45CFC] disabled:opacity-70"
+            className="w-full bg-elevated border border-stroke rounded-xl px-3.5 py-2 text-sm text-zinc-200 focus:outline-none focus:border-[#4F6BFF] disabled:opacity-70"
           />
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Trạng thái</label>
               <select
@@ -195,17 +198,47 @@ export function TaskDetailDrawer() {
               </select>
             </div>
             <div>
-              <label className="text-[11px] text-zinc-400 block mb-1">Hạn chót</label>
+              <label className="text-[11px] text-zinc-400 block mb-1">Ngày bắt đầu</label>
               <input
+                type="date"
                 disabled={readOnly}
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-lg px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-zinc-400 block mb-1">Ngày kết thúc</label>
+              <input
+                type="date"
+                disabled={readOnly}
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-lg px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-zinc-400 block mb-1">Giờ bắt đầu</label>
+              <input
+                type="time"
+                disabled={readOnly}
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full bg-elevated border border-stroke rounded-lg px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-zinc-400 block mb-1">Giờ kết thúc</label>
+              <input
+                type="time"
+                disabled={readOnly}
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
                 className="w-full bg-elevated border border-stroke rounded-lg px-2.5 py-2 text-xs text-white"
               />
             </div>
           </div>
 
-          {/* Assignees */}
           <div>
             <label className="text-[11px] text-zinc-400 block mb-1.5">Người phụ trách</label>
             <div className="flex flex-wrap gap-1.5">
@@ -219,7 +252,7 @@ export function TaskDetailDrawer() {
                     onClick={() => toggleAssignee(m.id)}
                     className={`px-2.5 py-1 rounded-lg text-xs border transition ${
                       active
-                        ? "bg-[#A45CFC]/20 border-[#A45CFC] text-white"
+                        ? "bg-[#4F6BFF]/20 border-[#4F6BFF] text-white"
                         : "bg-elevated border-stroke text-zinc-400"
                     }`}
                   >
@@ -232,11 +265,84 @@ export function TaskDetailDrawer() {
 
           {!readOnly && (
             <button
-              onClick={() => updateTask(task.id, { title, description, status, priority, dueDate })}
-              className="px-4 py-2 rounded-xl bg-[#A45CFC] hover:bg-[#9346f5] text-xs font-semibold text-white transition"
+              onClick={() =>
+                updateTask(task.id, { title, description, status, priority, startDate, endDate, startTime, endTime })
+              }
+              className="px-4 py-2 rounded-xl bg-[#4F6BFF] hover:bg-[#3f5bef] text-xs font-semibold text-white transition"
             >
               Lưu thay đổi
             </button>
+          )}
+        </div>
+
+        {/* Subtasks — Live Sync Indicator */}
+        <div className="pt-4 border-t border-stroke space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Checklist việc con ({task.checklistDone}/{task.checklistTotal})
+            </h4>
+            <span className="text-xs font-bold text-[#22C55E]">Đồng bộ Timeline: {task.progress}%</span>
+          </div>
+          <div className="h-1.5 bg-elevated rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#22C55E] transition-all"
+              style={{ width: `${task.progress}%` }}
+            />
+          </div>
+
+          <div className="space-y-2 pt-1">
+            {(task.subtasks ?? []).map((st) => (
+              <div
+                key={st.id}
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-elevated/70 hover:bg-elevated text-sm"
+              >
+                <button
+                  onClick={() => toggleSubtask(task.id, st.id)}
+                  className="flex items-center gap-2.5 text-left flex-1 min-w-0"
+                >
+                  {st.done ? (
+                    <CheckSquare className="w-4 h-4 text-[#22C55E] flex-shrink-0" />
+                  ) : (
+                    <Square className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+                  )}
+                  <span className={`truncate ${st.done ? "line-through text-zinc-500" : "text-zinc-200"}`}>
+                    {st.title}
+                  </span>
+                </button>
+                {!readOnly && (
+                  <button
+                    onClick={() => deleteSubtask(task.id, st.id)}
+                    className="text-zinc-500 hover:text-[#EF4444]"
+                    title="Xóa việc con"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {!readOnly && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addSubtask(task.id, newSubtask);
+                setNewSubtask("");
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={newSubtask}
+                onChange={(e) => setNewSubtask(e.target.value)}
+                placeholder="Thêm đầu việc con (tự cập nhật % tiến độ)..."
+                className="flex-1 bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#4F6BFF]"
+              />
+              <button
+                type="submit"
+                className="px-3 py-2 rounded-xl bg-elevated hover:bg-zinc-800 border border-stroke text-xs inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Thêm
+              </button>
+            </form>
           )}
         </div>
 
@@ -271,7 +377,7 @@ export function TaskDetailDrawer() {
                 />
                 <button
                   onClick={() => attachRef.current?.click()}
-                  className="text-xs text-[#1CBCFC] hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-[#38BDF8] hover:underline inline-flex items-center gap-1"
                 >
                   <Paperclip className="w-3.5 h-3.5" /> Đính kèm tệp/ảnh
                 </button>
@@ -293,7 +399,7 @@ export function TaskDetailDrawer() {
                         className="w-10 h-10 rounded-lg object-cover cursor-zoom-in flex-shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-lg bg-surface flex items-center justify-center text-[#1CBCFC] flex-shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-surface flex items-center justify-center text-[#38BDF8] flex-shrink-0">
                         <FileText className="w-4 h-4" />
                       </div>
                     )}
@@ -303,77 +409,13 @@ export function TaskDetailDrawer() {
                     </div>
                   </div>
                   {!readOnly && (
-                    <button
-                      onClick={() => deleteTaskAttachment(task.id, att.id)}
-                      className="text-zinc-500 hover:text-[#F44C1C]"
-                    >
+                    <button onClick={() => deleteTaskAttachment(task.id, att.id)} className="text-zinc-500 hover:text-[#EF4444]">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               ))}
             </div>
-          )}
-        </div>
-
-        {/* Subtasks */}
-        <div className="pt-4 border-t border-stroke space-y-2.5">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Checklist ({task.checklistDone}/{task.checklistTotal})
-          </h4>
-          <div className="space-y-2">
-            {(task.subtasks ?? []).map((st) => (
-              <div
-                key={st.id}
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-elevated/70 hover:bg-elevated text-sm"
-              >
-                <button
-                  onClick={() => toggleSubtask(task.id, st.id)}
-                  className="flex items-center gap-2.5 text-left flex-1 min-w-0"
-                >
-                  {st.done ? (
-                    <CheckSquare className="w-4 h-4 text-[#0CCC84] flex-shrink-0" />
-                  ) : (
-                    <Square className="w-4 h-4 text-zinc-500 flex-shrink-0" />
-                  )}
-                  <span className={`truncate ${st.done ? "line-through text-zinc-500" : "text-zinc-200"}`}>
-                    {st.title}
-                  </span>
-                </button>
-                {!readOnly && (
-                  <button
-                    onClick={() => deleteSubtask(task.id, st.id)}
-                    className="text-zinc-500 hover:text-[#F44C1C]"
-                    title="Xóa việc con"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          {!readOnly && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                addSubtask(task.id, newSubtask);
-                setNewSubtask("");
-              }}
-              className="flex gap-2"
-            >
-              <input
-                value={newSubtask}
-                onChange={(e) => setNewSubtask(e.target.value)}
-                placeholder="Thêm đầu việc con..."
-                className="flex-1 bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#A45CFC]"
-              />
-              <button
-                type="submit"
-                className="px-3 py-2 rounded-xl bg-elevated hover:bg-zinc-800 border border-stroke text-xs inline-flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" /> Thêm
-              </button>
-            </form>
           )}
         </div>
 
@@ -393,10 +435,7 @@ export function TaskDetailDrawer() {
                     <div className="flex items-center gap-2">
                       <span className="text-zinc-500">{c.createdAt}</span>
                       {canDel && (
-                        <button
-                          onClick={() => deleteTaskComment(task.id, c.id)}
-                          className="text-zinc-500 hover:text-[#F44C1C]"
-                        >
+                        <button onClick={() => deleteTaskComment(task.id, c.id)} className="text-zinc-500 hover:text-[#EF4444]">
                           <Trash2 className="w-3 h-3" />
                         </button>
                       )}
@@ -420,12 +459,9 @@ export function TaskDetailDrawer() {
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Viết bình luận cho task này..."
-                className="flex-1 bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#A45CFC]"
+                className="flex-1 bg-elevated border border-stroke rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#4F6BFF]"
               />
-              <button
-                type="submit"
-                className="px-3 py-2 rounded-xl bg-[#A45CFC] text-white text-xs inline-flex items-center gap-1"
-              >
+              <button type="submit" className="px-3 py-2 rounded-xl bg-[#4F6BFF] text-white text-xs inline-flex items-center gap-1">
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>

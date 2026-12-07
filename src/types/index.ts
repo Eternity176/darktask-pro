@@ -54,10 +54,14 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   accentColor: string;
-  startDay: number;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string;   // HH:mm
+  startDay: number;  // 1..16 relative Gantt helper
   durationDays: number;
   dueDate: string;
-  progress: number;
+  progress: number;  // Auto-synced with subtasks when subtasks.length > 0
   commentsCount: number;
   checklistDone: number;
   checklistTotal: number;

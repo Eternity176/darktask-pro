@@ -1,28 +1,36 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calendar, CheckSquare, MessageSquare, Trash2, Lock, Paperclip } from "lucide-react";
+import { Calendar, MessageSquare, Trash2, Lock, Paperclip, ListChecks, Plus } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { TaskPriority, TaskStatus } from "@/types";
 import { Avatar } from "@/components/Avatar";
 
 const COLUMNS: { id: TaskStatus; title: string; dot: string }[] = [
-  { id: "todo", title: "To Do", dot: "#1CBCFC" },
-  { id: "in_progress", title: "In Progress", dot: "#F44C1C" },
-  { id: "review", title: "Review", dot: "#A45CFC" },
-  { id: "done", title: "Done", dot: "#0CCC84" },
+  { id: "todo", title: "To do", dot: "#38BDF8" },
+  { id: "in_progress", title: "In progress", dot: "#F59E0B" },
+  { id: "review", title: "Review", dot: "#8B5CF6" },
+  { id: "done", title: "Done", dot: "#22C55E" },
 ];
+
+function progressBarColor(pct: number): string {
+  if (pct >= 100) return "#22C55E";
+  if (pct >= 45) return "#F59E0B";
+  return "#EF4444";
+}
 
 export function TasksView() {
   const {
     tasks,
     members,
+    projects,
     permissions,
     currentUser,
     activeProjectId,
     moveTask,
     deleteTask,
     setSelectedTaskId,
+    setTaskModalOpen,
     searchQuery,
   } = useApp();
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -42,13 +50,12 @@ export function TasksView() {
 
   return (
     <div className="space-y-4">
-      {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | "all")}
-            className="bg-surface border border-stroke rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-[#A45CFC]"
+            className="bg-surface border border-stroke rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-[#4F6BFF]"
           >
             <option value="all">Mọi mức ưu tiên</option>
             <option value="urgent">Khẩn cấp</option>
@@ -60,7 +67,7 @@ export function TasksView() {
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="bg-surface border border-stroke rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-[#A45CFC]"
+            className="bg-surface border border-stroke rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-[#4F6BFF]"
           >
             <option value="all">Mọi người phụ trách</option>
             {members.map((m) => (
@@ -92,37 +99,37 @@ export function TasksView() {
                 setDraggingId(null);
                 setOverCol(null);
               }}
-              className={`rounded-2xl p-3 transition border ${
-                overCol === col.id ? "bg-elevated/80 border-[#A45CFC]" : "bg-transparent border-transparent"
+              className={`rounded-2xl p-3.5 bg-sidebar/70 border transition ${
+                overCol === col.id ? "border-[#4F6BFF] bg-elevated/60" : "border-stroke/70"
               }`}
             >
-              <div className="flex items-center justify-between mb-4 px-1">
+              <div className="flex items-center justify-between mb-4 px-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: col.dot }} />
-                  <h3 className="text-sm font-semibold">{col.title}</h3>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-surface text-zinc-400 border border-stroke">
-                    {colTasks.length}
-                  </span>
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.dot }} />
+                  <h3 className="text-sm font-semibold text-zinc-200">
+                    {col.title} <span className="text-zinc-500 font-normal">({colTasks.length})</span>
+                  </h3>
                 </div>
-                {isLockedForRole && (
-                  <span
-                    title={
-                      currentUser.role === "viewer"
-                        ? "Viewer chỉ có quyền xem"
-                        : "Cần Manager/Owner duyệt sang Done"
-                    }
-                    className="text-zinc-500"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                  </span>
+                {isLockedForRole ? (
+                  <Lock className="w-3.5 h-3.5 text-zinc-500" />
+                ) : (
+                  permissions.canCreateTask && (
+                    <button
+                      onClick={() => setTaskModalOpen(true)}
+                      className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Thêm
+                    </button>
+                  )
                 )}
               </div>
 
-              <div className="space-y-3.5 min-h-[260px]">
+              <div className="space-y-3.5">
                 {colTasks.map((task) => {
                   const assignees = task.assigneeIds
                     .map((id) => members.find((m) => m.id === id))
                     .filter(Boolean);
+                  const proj = projects.find((p) => p.id === task.projectId);
 
                   return (
                     <div
@@ -133,73 +140,78 @@ export function TasksView() {
                         setDraggingId(task.id);
                         e.dataTransfer.setData("text/plain", task.id);
                       }}
-                      className="group bg-surface border border-stroke rounded-2xl p-4 relative overflow-hidden transition hover:border-zinc-600 cursor-pointer"
+                      className="group bg-surface border border-stroke rounded-2xl p-4 transition hover:border-zinc-500 cursor-pointer shadow-sm"
                     >
-                      <div
-                        className="absolute left-0 top-4 bottom-4 w-1 rounded-r-full"
-                        style={{ backgroundColor: task.accentColor }}
-                      />
-
-                      <div className="pl-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-elevated text-zinc-300">
-                            {task.category}
-                          </span>
-                          {permissions.canDeleteTask && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteTask(task.id);
-                              }}
-                              className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-[#F44C1C] transition"
-                              title="Xóa công việc"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold leading-snug text-white">{task.title}</h4>
+                          <p className="text-xs text-zinc-400 mt-0.5 truncate">
+                            {proj?.name} · {task.category}
+                          </p>
                         </div>
+                        {permissions.canDeleteTask && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteTask(task.id);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-[#EF4444] transition"
+                            title="Xóa công việc"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
 
-                        <h4 className="text-sm font-semibold mt-2.5 leading-snug text-white">
-                          {task.title}
-                        </h4>
+                      {task.coverImageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={task.coverImageUrl}
+                          alt={task.title}
+                          className="mt-3 h-24 w-full rounded-xl object-cover"
+                        />
+                      )}
 
-                        {task.coverImageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={task.coverImageUrl}
-                            alt={task.title}
-                            className="mt-3 h-24 w-full rounded-xl object-cover"
-                          />
-                        ) : task.coverGradient ? (
+                      {/* Progress bar directly inspired by image_81dea1.jpg */}
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                            <ListChecks className="w-3.5 h-3.5" /> Progress
+                          </span>
+                          <span className="font-semibold text-zinc-200">
+                            {task.checklistTotal > 0
+                              ? `${task.checklistDone}/${task.checklistTotal}`
+                              : `${task.progress}%`}
+                          </span>
+                        </div>
+                        <div className="h-1.5 bg-elevated rounded-full overflow-hidden">
                           <div
-                            className="mt-3 h-20 rounded-xl opacity-90"
-                            style={{ background: task.coverGradient }}
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${task.progress}%`,
+                              backgroundColor: progressBarColor(task.progress),
+                            }}
                           />
-                        ) : null}
+                        </div>
+                      </div>
 
-                        <div className="mt-4 flex items-center justify-between text-xs text-zinc-400">
-                          <div className="flex items-center gap-2.5">
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5" /> {task.dueDate}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <CheckSquare className="w-3.5 h-3.5" /> {task.checklistDone}/{task.checklistTotal}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <MessageSquare className="w-3.5 h-3.5" /> {task.commentsCount}
-                            </span>
-                            {(task.attachments ?? []).length > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[#1CBCFC]">
-                                <Paperclip className="w-3 h-3" /> {(task.attachments ?? []).length}
-                              </span>
-                            )}
-                          </div>
+                      <div className="mt-4 flex items-center justify-between text-xs text-zinc-400">
+                        <span className="px-2.5 py-1 rounded-full bg-elevated text-zinc-300 text-[11px] font-medium inline-flex items-center gap-1">
+                          <Calendar className="w-3 h-3" /> {task.dueDate} · {task.startTime}
+                        </span>
 
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex items-center gap-1">
+                            <MessageSquare className="w-3.5 h-3.5" /> {task.commentsCount}
+                          </span>
+                          {(task.attachments ?? []).length > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <Paperclip className="w-3.5 h-3.5" /> {(task.attachments ?? []).length}
+                            </span>
+                          )}
                           <div className="flex -space-x-1.5">
                             {assignees.map((m) =>
-                              m ? (
-                                <Avatar key={m.id} member={m} size="xs" className="border-2 border-surface" />
-                              ) : null
+                              m ? <Avatar key={m.id} member={m} size="xs" className="border-2 border-surface" /> : null
                             )}
                           </div>
                         </div>
@@ -207,6 +219,11 @@ export function TasksView() {
                     </div>
                   );
                 })}
+
+                {/* Dashed dropzone footer matching image_81dea1.jpg */}
+                <div className="h-16 rounded-2xl border border-dashed border-stroke flex items-center justify-center text-xs text-zinc-500">
+                  Kéo thả công việc vào đây...
+                </div>
               </div>
             </div>
           );

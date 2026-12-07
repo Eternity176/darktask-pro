@@ -9,15 +9,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#141414",
-        surface: "#1C1C1C",
-        elevated: "#242424",
-        stroke: "#2C2C2C",
+        canvas: "#16171A",
+        sidebar: "#1B1D21",
+        surface: "#22252A",
+        elevated: "#2A2D34",
+        stroke: "#30343D",
         accent: {
-          purple: "#A45CFC",
-          orange: "#F44C1C",
-          green: "#0CCC84",
-          blue: "#1CBCFC",
+          purple: "#8B5CF6",
+          indigo: "#4F6BFF",
+          orange: "#F59E0B",
+          coral: "#EF4444",
+          green: "#22C55E",
+          blue: "#38BDF8",
         },
       },
       fontFamily: {

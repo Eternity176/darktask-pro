@@ -81,7 +81,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex bg-canvas text-white">
-      <aside className="w-60 hidden md:flex flex-col justify-between border-r border-stroke bg-[#161616] px-4 py-6 flex-shrink-0">
+      <aside className="w-60 hidden md:flex flex-col justify-between border-r border-stroke bg-sidebar px-4 py-6 flex-shrink-0">
         <div>
           <div className="flex items-center gap-2.5 px-3 mb-9">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#A45CFC] to-[#1CBCFC] flex items-center justify-center font-extrabold text-sm">
@@ -245,7 +245,7 @@ export default function HomePage() {
                 setTaskModalOpen(true);
               }}
               title="Tạo công việc mới"
-              className="w-9 h-9 rounded-full bg-[#F44C1C] hover:bg-[#e24215] text-white flex items-center justify-center shadow-lg shadow-[#F44C1C]/25 transition"
+              className="w-9 h-9 rounded-full bg-[#4F6BFF] hover:bg-[#3f5bef] text-white flex items-center justify-center shadow-lg shadow-[#4F6BFF]/25 transition"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -264,7 +264,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="flex md:hidden overflow-x-auto gap-2 px-4 py-2.5 border-b border-stroke bg-[#161616]">
+        <div className="flex md:hidden overflow-x-auto gap-2 px-4 py-2.5 border-b border-stroke bg-sidebar">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
