@@ -9,19 +9,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#16171A",
-        sidebar: "#1B1D21",
-        surface: "#22252A",
-        elevated: "#2A2D34",
-        stroke: "#30343D",
-        accent: {
-          purple: "#8B5CF6",
-          indigo: "#4F6BFF",
-          orange: "#F59E0B",
-          coral: "#EF4444",
-          green: "#22C55E",
-          blue: "#38BDF8",
-        },
+        canvas: "rgb(var(--c-canvas) / <alpha-value>)",
+        sidebar: "rgb(var(--c-sidebar) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        elevated: "rgb(var(--c-elevated) / <alpha-value>)",
+        stroke: "rgb(var(--c-stroke) / <alpha-value>)",
+        ink: "rgb(var(--c-ink) / <alpha-value>)",
+        muted: "rgb(var(--c-ink-muted) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", "system-ui", "sans-serif"],

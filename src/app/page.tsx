@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   LayoutGrid,
@@ -15,6 +15,8 @@ import {
   Shield,
   FolderKanban,
   Bell,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { NavSection, Role } from "@/types";
@@ -68,6 +70,20 @@ export default function HomePage() {
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("darktask_theme") as "dark" | "light" | null;
+    const initial = saved === "light" ? "light" : "dark";
+    setTheme(initial);
+    document.documentElement.setAttribute("data-theme", initial);
+  }, []);
+
+  const applyTheme = (next: "dark" | "light") => {
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    window.localStorage.setItem("darktask_theme", next);
+  };
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const sectionTitles: Record<NavSection, string> = {
@@ -112,12 +128,33 @@ export default function HomePage() {
           </nav>
         </div>
 
-        <Link
-          href="/login"
-          className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-zinc-400 hover:text-white hover:bg-surface/50 transition"
-        >
-          <LogOut className="w-4 h-4" /> Đăng nhập / Đổi tài khoản
-        </Link>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-elevated border border-stroke text-xs">
+            <button
+              onClick={() => applyTheme("light")}
+              className={`py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 font-medium transition ${
+                theme === "light" ? "bg-surface text-white shadow-sm" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" /> Sáng
+            </button>
+            <button
+              onClick={() => applyTheme("dark")}
+              className={`py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 font-medium transition ${
+                theme === "dark" ? "bg-surface text-white shadow-sm" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" /> Tối
+            </button>
+          </div>
+
+          <Link
+            href="/login"
+            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-zinc-400 hover:text-white hover:bg-surface/50 transition"
+          >
+            <LogOut className="w-4 h-4" /> Đăng nhập / Đổi tài khoản
+          </Link>
+        </div>
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -182,6 +219,15 @@ export default function HomePage() {
                 ))}
               </select>
             </div>
+
+            {/* Quick Theme Toggle */}
+            <button
+              onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}
+              className="w-9 h-9 rounded-xl bg-surface border border-stroke hover:border-zinc-500 flex items-center justify-center text-zinc-300"
+              title={theme === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối"}
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
 
             {/* Notification Bell */}
             <div className="relative">

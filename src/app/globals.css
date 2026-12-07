@@ -2,11 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-theme="dark"] {
+  --c-canvas: 22 23 26;
+  --c-sidebar: 27 29 33;
+  --c-surface: 34 37 42;
+  --c-elevated: 42 45 52;
+  --c-stroke: 48 52 61;
+  --c-ink: 243 244 246;
+  --c-ink-muted: 156 163 175;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --c-canvas: 247 248 250;
+  --c-sidebar: 255 255 255;
+  --c-surface: 255 255 255;
+  --c-elevated: 241 243 247;
+  --c-stroke: 226 230 237;
+  --c-ink: 17 24 39;
+  --c-ink-muted: 100 116 139;
+  color-scheme: light;
+}
+
 html,
 body {
-  background-color: #16171a;
-  color: #f3f4f6;
-  color-scheme: dark;
+  background-color: rgb(var(--c-canvas));
+  color: rgb(var(--c-ink));
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Light-mode text readability overrides for existing utility classes */
+[data-theme="light"] .text-white {
+  color: #111827;
+}
+[data-theme="light"] .bg-\[\#4F6BFF\],
+[data-theme="light"] .bg-\[\#A45CFC\],
+[data-theme="light"] .bg-\[\#EF4444\],
+[data-theme="light"] .bg-\[\#F44C1C\] {
+  color: #ffffff;
+}
+[data-theme="light"] .bg-\[\#4F6BFF\] .text-white,
+[data-theme="light"] .bg-\[\#A45CFC\] .text-white {
+  color: #ffffff;
+}
+[data-theme="light"] .text-zinc-200 {
+  color: #1f2937;
+}
+[data-theme="light"] .text-zinc-300 {
+  color: #374151;
+}
+[data-theme="light"] .text-zinc-400 {
+  color: #64748b;
+}
+[data-theme="light"] .text-zinc-500 {
+  color: #64748b;
+}
+[data-theme="light"] .hover\:bg-zinc-800:hover {
+  background-color: #e2e8f0;
 }
 
 ::-webkit-scrollbar {
@@ -15,14 +68,10 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #16171a;
+  background: rgb(var(--c-canvas));
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #30343d;
+  background: rgb(var(--c-stroke));
   border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #444a57;
 }

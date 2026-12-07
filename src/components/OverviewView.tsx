@@ -16,6 +16,7 @@ import { useApp } from "@/context/AppContext";
 import { MONTHLY_TASK_DONE } from "@/data/seed";
 import { Avatar } from "@/components/Avatar";
 import { ROLE_META } from "@/lib/rbac";
+import { PRIORITY_META, getPriorityColor } from "@/lib/priority";
 
 export function OverviewView() {
   const {
@@ -305,7 +306,7 @@ export function OverviewView() {
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className="w-1 h-10 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: t.accentColor }}
+                      style={{ backgroundColor: getPriorityColor(t.priority) }}
                     />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white truncate">{t.title}</p>
@@ -317,15 +318,13 @@ export function OverviewView() {
 
                   <div className="flex items-center gap-2.5 flex-shrink-0">
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase ${
-                        t.priority === "urgent"
-                          ? "bg-[#EF4444]/15 text-[#FCA5A5]"
-                          : t.priority === "high"
-                          ? "bg-[#F59E0B]/15 text-[#FCD34D]"
-                          : "bg-zinc-700/60 text-zinc-300"
-                      }`}
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: PRIORITY_META[t.priority].softBg,
+                        color: getPriorityColor(t.priority),
+                      }}
                     >
-                      {t.priority}
+                      {PRIORITY_META[t.priority].label}
                     </span>
                     <Avatar member={owner} size="xs" />
                   </div>
